@@ -3,36 +3,97 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SNES NFC</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SNES">
+    <meta name="format-detection" content="telephone=no">
+    <meta name="theme-color" content="#09090b">
+    <title>Imagine Lab - Retro NFC</title>
     <style>
+        * { box-sizing: border-box; }
         html, body {
             width: 100%;
             height: 100%;
             margin: 0;
             padding: 0;
-            background: #000;
+            background: #09090b;
+            color: #fff;
+            font-family: Arial, sans-serif;
             overflow: hidden;
         }
-        #game {
-            width: 100%;
-            height: 100%;
+        body { display: flex; flex-direction: column; }
+        header { text-align: center; padding: 12px; color: #aaa; font-size: 12px; letter-spacing: 3px; }
+        #status, #error { text-align: center; padding: 8px; color: #aaa; font-size: 12px; }
+        #error { display: none; color: #ff9999; }
+        #screen { flex: 1; min-height: 0; }
+        #game { width: 100%; height: 100%; }
+
+        /* Todo lo siguiente se aplica solo en dispositivos Apple */
+        html.apple {
+            overscroll-behavior: none;
+            -webkit-text-size-adjust: 100%;
+        }
+        .apple body {
+            position: fixed;
+            inset: 0;
+            touch-action: manipulation;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Evita el notch, la Dynamic Island y la barra de inicio */
+        .apple body {
+            padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+                     env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
         }
     </style>
     <script>
+        var esApple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+
+        if (esApple) {
+            document.documentElement.classList.add("apple");
+            document.querySelector('meta[name="viewport"]').content =
+                "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover";
+
+            // iOS 16.4+: permite que suene aunque el iPhone esté en silencio
+            try {
+                if (navigator.audioSession) navigator.audioSession.type = "playback";
+            } catch (e) {}
+
+            // Bloquea el zoom en Safari
+            document.addEventListener("gesturestart", function (e) { e.preventDefault(); }, { passive: false });
+            document.addEventListener("dblclick", function (e) { e.preventDefault(); }, { passive: false });
+        }
+    </script>
+    <script>
         EJS_player = "#game";
         EJS_core = "snes";
-        EJS_gameName = "Mi Juego SNES";
+        var TITULO = "MARIO WORLD"; // texto mientras carga
+        EJS_gameName = "Juego SNES";
         EJS_gameUrl = new URL("roms/juego.sfc", window.location.href).href;
-        EJS_startOnLoaded = true;
+        // Apple exige un toque para activar el audio; Android arranca como antes
+        EJS_startOnLoaded = !esApple;
         EJS_threads = false;
         EJS_color = "#e60012";
         EJS_backgroundColor = "#000000";
         EJS_language = "es-419";
         EJS_pathtodata = "https://cdn.emulatorjs.org/stable/data/";
     </script>
-    <script src="https://cdn.emulatorjs.org/stable/data/loader.js"></script>
 </head>
 <body>
-    <div id="game"></div>
+    <header>IMAGINE LAB · RETRO NFC</header>
+    <div id="status">Preparando juego...</div>
+    <div id="error">Error al cargar el emulador. Comprueba tu conexión a internet.</div>
+    <div id="screen">
+        <div id="game"></div>
+    </div>
+    <script>
+        var estado = document.getElementById("status");
+        estado.textContent = "Cargando " + TITULO + "...";
+        EJS_ready = function () { estado.style.display = "none"; };
+    </script>
+    <script src="https://cdn.emulatorjs.org/stable/data/loader.js"
+        onerror="estado.style.display='none'; document.getElementById('error').style.display='block';"></script>
 </body>
 </html>
